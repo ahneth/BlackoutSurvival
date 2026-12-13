@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Blackout Survival — survive the worldwide blackout in your apartment building with Biscuit, your dog. Scavenge, stock up, befriend neighbours, beware robbers and mutants.">
+<title>Blackout Survival</title>
+<link rel="icon" href="favicon.ico?v=2.2.3" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.2.3">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.2.3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.2.3">
+<link rel="manifest" href="manifest.webmanifest?v=2.2.3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2.2.3">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <div class="bars">
+        <div class="bar"><span class="ic">❤️</span><div class="track"><div class="fill" id="fillHp" style="width:100%"></div></div></div>
+        <div class="bar"><span class="ic">🍗</span><div class="track"><div class="fill" id="fillFood" style="width:80%"></div></div></div>
+        <div class="bar"><span class="ic">💧</span><div class="track"><div class="fill" id="fillWater" style="width:75%"></div></div></div>
+        <div class="bar"><span class="ic">⚡</span><div class="track"><div class="fill" id="fillEnergy" style="width:90%"></div></div></div>
+        <div class="bar"><span class="ic">🐶</span><div class="track"><div class="fill" id="fillDog" style="width:75%"></div></div></div>
+        <div class="bar"><span class="ic">🐾</span><div class="track"><div class="fill" id="fillDogHp" style="width:100%"></div></div></div>
+        <div class="bar" id="injuryBar"><span class="ic" id="injuryIcon">🩸</span><div class="track"><div class="fill" id="fillInjury" style="width:0%"></div></div><span class="sickpct" id="injuryPct" style="color:#ffc9ce">Injured!</span></div>
+        <div class="bar" id="sickBar"><span class="ic">🤒</span><div class="track"><div class="fill" id="fillSick" style="width:0%"></div></div><span class="sickpct" id="sickPct" title="Recovery">0%</span></div>
+      </div>
+      <div id="clockbox"><b>Day 1</b> · 08:00</div>
+      <button class="iconbtn" id="btnMute" aria-label="Sound on/off">🔊</button>
+      <button class="iconbtn" id="btnPause" aria-label="Menu">☰</button>
+    </div>
+    <div id="toast"></div><div id="dangerHint"></div><div id="sleepHint" hidden>😴 Sleeping… tap to wake early</div><div id="floorFlash"></div><div id="floorStrip" aria-hidden="true"></div>
+    <div id="searchwrap">Searching…<div id="searchbar"><div id="searchfill"></div></div></div>
+    <div id="objective"></div>
+    <div id="stairBtns"><button class="stairbtn" id="btnStairDown" aria-label="Stairs down">▼</button><span>⬆⬇ STAIRS</span><button class="stairbtn" id="btnStairUp" aria-label="Stairs up">▲</button></div>
+    <div id="sideBtns">
+      <button class="pillbtn" id="btnSneak">🤫 SNEAK</button>
+      <button class="pillbtn" id="btnLight">🔦 LIGHT</button>
+    </div>
+    <div id="controls">
+      <div id="joy"><div id="stick"></div></div>
+      <div id="btns">
+        <button class="abtn" id="btnBag"><span class="bic">🎒</span>BAG</button>
+        <button class="abtn" id="btnHit"><span class="bic">👊</span>HIT</button>
+        <button class="abtn" id="btnUse"><span class="bic">✋</span><span class="blabel" id="useLabel">Use</span></button>
+      </div>
+    </div>
+    <div id="fade"></div>
+
+    <div class="overlay" id="menu">
+      <div class="card titlecard">
+        <div class="titlescene" aria-hidden="true">
+        <svg viewBox="0 0 420 196" role="img" aria-label="">
+          <circle cx="362" cy="30" r="15" fill="#e8e4d2" opacity=".9"/>
+          <circle cx="355" cy="26" r="13" fill="#141c34"/>
+          <g fill="#dfe8ff"><circle cx="40" cy="22" r="1.6"/><circle cx="120" cy="14" r="1.3"/>
+          <circle cx="210" cy="26" r="1.5"/><circle cx="300" cy="12" r="1.2"/><circle cx="70" cy="48" r="1.2"/></g>
+          <rect x="18" y="74" width="66" height="112" fill="#0a0f1e"/>
+          <rect x="330" y="58" width="74" height="128" fill="#0a0f1e"/>
+          <rect x="150" y="18" width="128" height="168" fill="#111a30" stroke="#26335c" stroke-width="2"/>
+          <g stroke="#26335c" stroke-width="1.4">
+            <line x1="150" y1="42" x2="278" y2="42"/><line x1="150" y1="66" x2="278" y2="66"/>
+            <line x1="150" y1="90" x2="278" y2="90"/><line x1="150" y1="114" x2="278" y2="114"/>
+            <line x1="150" y1="138" x2="278" y2="138"/><line x1="150" y1="162" x2="278" y2="162"/>
+            <line x1="214" y1="18" x2="214" y2="186"/></g>
+          <g fill="#1b2745">
+            <rect x="164" y="27" width="16" height="10"/><rect x="188" y="27" width="16" height="10"/>
+            <rect x="228" y="51" width="16" height="10"/><rect x="164" y="75" width="16" height="10"/>
+            <rect x="252" y="75" width="16" height="10"/><rect x="188" y="99" width="16" height="10"/>
+            <rect x="228" y="123" width="16" height="10"/><rect x="164" y="147" width="16" height="10"/>
+            <rect x="252" y="147" width="16" height="10"/></g>
+          <rect class="flick" x="252" y="27" width="16" height="10" fill="#ffd678"/>
+          <rect x="164" y="99" width="16" height="10" fill="#ffca7a" opacity=".9"/>
+          <rect x="228" y="147" width="16" height="10" fill="#ffd678" opacity=".75"/>
+          <rect x="0" y="186" width="420" height="10" fill="#05070f"/>
+          <polygon class="beamglow" points="104,146 196,112 196,178" fill="rgba(255,232,170,.20)"/>
+          <polygon class="beamglow" points="104,146 196,128 196,164" fill="rgba(255,240,196,.22)"/>
+          <g fill="rgba(255,244,210,.8)"><circle cx="138" cy="140" r="1.6"/><circle cx="160" cy="152" r="1.3"/><circle cx="178" cy="136" r="1.5"/></g>
+          <!-- survivor: hoodie, backpack, yellow scarf, flashlight -->
+          <g stroke="#14100e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="58" y="132" width="13" height="24" rx="5" fill="#e07b39"/>
+            <path d="M74 154 L67 174 M82 154 L90 174" stroke="#3c4454" stroke-width="8" fill="none"/>
+            <ellipse cx="65" cy="176" rx="6" ry="3" fill="#d94f4f"/>
+            <ellipse cx="93" cy="176" rx="6" ry="3" fill="#d94f4f"/>
+            <path d="M68 131 Q78 126 88 131 L87 156 Q78 159 69 156 Z" fill="#2e7d9b"/>
+            <path d="M70 136 L61 148" stroke="#2e7d9b" stroke-width="7" fill="none"/>
+            <path d="M86 136 L95 143" stroke="#2e7d9b" stroke-width="7" fill="none"/>
+            <circle cx="96" cy="144" r="3.6" fill="#f2c49b"/>
+            <ellipse cx="78" cy="130" rx="9" ry="4.4" fill="#ffd166"/>
+            <circle cx="79" cy="118" r="10" fill="#f2c49b"/>
+            <path d="M69 116 Q70 106 80 107 Q90 108 89 117 Q84 111 78 113 Q72 111 69 116Z" fill="#4a3220"/>
+            <circle cx="83.5" cy="119" r="1.7" fill="#241d18" stroke="none"/>
+            <path d="M82 124 Q85 126 87 124" fill="none" stroke="#a85a4a" stroke-width="1.8"/>
+          </g>
+          <g transform="rotate(6 100 145)"><rect x="92" y="141.5" width="15" height="7" rx="3" fill="#39424f" stroke="#14100e" stroke-width="1.8"/>
+          <circle cx="106" cy="145" r="3.2" fill="#fff3cf"/></g>
+          <!-- Biscuit: cream, tan patch, red bandana -->
+          <g stroke="#2b2118" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M116 158 Q104 152 103 142" fill="none" stroke="#f7ead2" stroke-width="6"/>
+            <path d="M120 166 L118 176 M140 166 L142 176" stroke="#f7ead2" stroke-width="6.5" fill="none"/>
+            <ellipse cx="131" cy="160" rx="17" ry="10.5" fill="#f7ead2"/>
+            <ellipse cx="124" cy="155" rx="9" ry="5.4" fill="#e3b57e" stroke="none"/>
+            <circle cx="149" cy="151" r="8.6" fill="#f7ead2"/>
+            <ellipse cx="144" cy="147" rx="3.8" ry="7" fill="#d99e5f" transform="rotate(18 144 147)"/>
+            <ellipse cx="156" cy="154" rx="5.2" ry="4" fill="#ffffff" stroke="none"/>
+            <circle cx="160" cy="152.5" r="2.1" fill="#2b2118" stroke="none"/>
+            <circle cx="151.5" cy="149" r="1.9" fill="#2b2118" stroke="none"/>
+            <path d="M142 157 L155 158 L147 168 Z" fill="#d93a3a"/>
+            <circle cx="152" cy="160" r="2.6" fill="#ffd24a"/>
+          </g>
+          <g class="rainlines">
+            <line x1="30" y1="0" x2="22" y2="70"/><line x1="90" y1="0" x2="82" y2="60"/>
+            <line x1="320" y1="0" x2="312" y2="66"/><line x1="390" y1="0" x2="382" y2="74"/>
+            <line x1="130" y1="0" x2="122" y2="52"/><line x1="292" y1="0" x2="284" y2="56"/></g>
+        </svg>
+        </div>
+        <h1 class="gametitle">BLACKOUT<br>SURVIVAL</h1>
+        <p class="tag">The power went out. Everywhere. It's just you, Biscuit, and one dark building. <span class="ver">v2.2.3</span></p>
+        <button class="bigbtn" id="btnContinue" style="display:none">▶️ Continue</button>
+        <button class="bigbtn" id="btnResume" style="display:none">▶️ Resume</button>
+        <button class="bigbtn alt" id="btnNew">🔦 New Game</button>
+        <button class="journallink" id="btnJournal">📓 Read the journal</button>
+        <details>
+          <summary>❓ How to Play</summary>
+          <ul>
+            <li>🕹️ Joystick: move. This is a <b>21-floor tower</b> (B2/B1 parking, G lobby, 1F–21F, roof; your flat is 10F left). Stairs beside the dead elevator: stand there and tap ▲▼ — you and Biscuit climb the flight step by step, <b>one floor per press</b>, release and press again. Climbing costs ⚡. Searching takes a moment too — move to cancel it. Keys: WASD/arrows, E use, F hit, B bag, L light, C sneak.</li>
+            <li>✋ USE searches furniture &amp; cars, opens doors, talks, sleeps, opens storage — the label tells you. 🛗 The elevator has no power (blackout!), stairs only.</li>
+            <li>🪓 <b>Weapons:</b> knife = fast (dmg 19), bat = medium (dmg 24), <b>axe = slow but DEVASTATING (dmg 32)</b> — equip from your BAG and HIT swings it in a big overhead arc. The axe also chops through padlocked doors and locked cars (loud!).</li>
+            <li>👊 <b>HIT: fight robbers/mutants</b> (hitting neighbours makes enemies — they lose trust, flee home and lock their door). Robbers sometimes force a <b>neighbour's</b> door — drive them off for big trust ♥♥ and a thank-you gift.</li>
+            <li>🚪 <b>Doors:</b> your flat and empty flats you've visited <b>auto-open</b> as you approach. Anywhere new, press USE to <b>knock</b> and listen 5 seconds. Neighbours answer through the door at low trust, or open up and welcome you in when trusted (♥3+). If they're out… you <i>can</i> break in, but if they find out, trust goes to zero and they hate you.</li>
+            <li>🤒 <b>Sickness:</b> after day 30 a fever can strike — slow movement, ⚡ drains fast and caps at 50, coughing. Watch the 🤒 Recovery bar: <b>medicine</b> (one dose / 12h) + food + water + sleep cures in 2–3 days; no medicine can mean a week in bed. Stock medicine! Trusted neighbours may knock with supplies.</li>
+            <li>🩸 <b>Injuries:</b> robber/mutant hits can wound you — limp, weaker hits, HP draining. Wrap it with a <b>🩹 bandage</b> (bathroom cabinets, first-aid kits) or the wound may fester into fever, even before day 30.</li>
+            <li>🔒 Some flats are padlocked. The building hides useful things… an <b>axe</b> (devastating HIT swing, chops padlocked doors), soil &amp; seeds for a <b>rooftop farm</b>, a <b>roof water tank</b> that fills every tub, spare solar panels in a gadget-lover's flat, a knife, a bat. Explore.</li>
+            <li>🚗 B1/B2 underground parking: search cars for tools, batteries, fuel… some are locked (chop with the axe) or alarmed. Bring your flashlight — and watch behind you.</li>
+            <li>🌧️ <b>Every flat has a balcony</b> at the far end, with its own rain bucket. USE the bucket to lift it, carry it in both hands (slower, no HIT/searching) to any bathtub, then USE the tub to pour. Carry the empty bucket back and place it on a balcony spot — rain only fills placed balcony buckets. Fill bottles from tubs (30L each).</li>
+            <li>🛁 Fill empty flats' tubs as <b>emergency water reserves</b> for later. Your HUD/BAG shows home tub + reserves. Neighbours drink from their own tubs too.</li>
+            <li>🔦 <b>Flashlight:</b> your only light points ONE way — where you face. Push the joystick up/down to tilt the beam, turn to sweep it. Behind you is pitch dark: listen for footsteps, watch for mutant eye-shine, trust Biscuit's growl (◀ ▶ shows the side). Walls and closed doors block the beam; it spills through an open doorway. Beam on = robbers spot you from farther <i>in front</i>; light off + 🤫 SNEAK = nearly invisible, but you see almost nothing. Low battery narrows and flickers the beam — sun and batteries recharge it. A brighter flashlight hides somewhere in the building…</li>
+            <li>🎒 <b>Bag full?</b> Loot stays where you found it — cabinet, car, floor. Come back later and take it. Nothing vanishes.</li>
+            <li>🗄️ Looted cabinets in empty flats stay empty forever. Neighbours' cabinets refill only because <i>they</i> scavenge — watch them head out with a backpack, and don't let them starve.</li>
+            <li>🍗💧⚡ Eat, drink, sleep. In bed you'll watch the night pass, Biscuit curled up beside you — tap to wake early. Stock food &amp; water in your closet at home (10F left). Priya 8F, Maya 12F, Old Ben 16F. Every flat has a kitchen and bathroom; empty ones may have no bed — a bare mattress makes a poor, risky nap.</li>
+            <li>🌧️ Rain fills every balcony bucket. ☀️ Sun charges your solar panel on your balcony railing (power for your flashlight &amp; the tiny home lamp).</li>
+            <li>📓 <b>Journal</b> on your bedside table at home: it writes a short entry every day. After you die, you can flip through it from the death screen.</li>
+            <li>🐶 Feed <b>Biscuit</b> from your BAG: tap 🐶 Feed Biscuit next to any food. He growls, runs to the door and barks when someone tries to break in — listen for the door rattling! In a fight he bites ankles and slows enemies down, but kicks hurt him (🐾 bar). Hurt badly, he runs home and hides under the bed to recover. He never dies.</li>
+            <li>🧑‍🤝‍🧑 <b>Trust:</b> gift neighbours food/water/vegetables (+1♥ each) and stop robbers at their door (+2♥). ♥2 = trade &amp; healing, ♥3 = welcomed in, gifts, warnings, and supplies at your door when you're sick.</li>
+            <li>🧢 Robbers sneak in at night for your storage. Biscuit warns you first — ears up, growling, barking at a rattling door. Barricade your door, close it, fight back with 👊 HIT. Sleeping? His barking wakes you.</li>
+            <li>👁️ Robbers are trouble enough for now. But neighbours whisper something worse may come later… much later. Keep a weapon handy.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+
+<div class="overlay" id="journal" hidden>
+      <button id="btnJournalSkip">Skip ⏭</button>
+      <div class="journalpage" id="journalPage" role="dialog" aria-label="Journal — the story so far">
+        <div class="journaldate" id="journalDate"></div>
+        <div class="journaltext" id="journalText"></div>
+        <div class="journaldoodle" aria-hidden="true">
+          <svg viewBox="0 0 110 92">
+            <g fill="none" stroke="#3a3a55" stroke-width="2.4" stroke-linecap="round">
+              <rect x="34" y="6" width="42" height="74"/>
+              <path d="M34 24h42M34 42h42M34 60h42M55 6v74"/>
+              <path d="M8 82h94"/>
+              <circle cx="20" cy="54" r="5.4" fill="#f2c49b"/>
+              <path d="M15 52q1-6 6-6q5 0 5 6q-3-3-6-2q-3-1-5 2Z" fill="#4a3220"/>
+              <path d="M15 61q5-2 10 0l-1 11h-8Z" fill="#2e7d9b"/>
+              <path d="M24 64l7 4M17 72l-3 10M23 72l4 10"/>
+              <ellipse cx="86" cy="74" rx="10" ry="5.6" fill="#f7ead2"/>
+              <path d="M80 78v4M92 78v4M77 71l-6-6"/>
+            </g>
+            <circle cx="98" cy="69" r="5" fill="#f7ead2" stroke="#3a3a55" stroke-width="2"/><path d="M94 73l7 1-4 6Z" fill="#d93a3a"/>
+            <path d="M31 68 L62 58 L62 76 Z" fill="#e8a83d" opacity=".38" stroke="none"/>
+            <rect x="27" y="65" width="8" height="4.4" rx="2" fill="#3a3a55" transform="rotate(-8 31 67)"/>
+            <rect x="60" y="45" width="10" height="8" fill="#e8a83d" opacity=".85"/>
+            <path d="M88 14l2 5 5 1-5 2-1 5-2-5-5-1 5-2z" fill="#3a3a55"/>
+          </svg>
+        </div>
+        <div class="journalfoot">
+          <button id="btnJournalPrev" aria-label="Previous page">‹</button>
+          <span id="journalDots" aria-hidden="true">●○○</span>
+          <span class="journalhint">tap the page to finish writing…</span>
+          <button id="btnJournalNext">Next page ›</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="panel" hidden>
+      <div class="card" id="panelCard"></div>
+    </div>
+  </div>
+</div>
+<script src="data.js?v=2.2.3"></script>
+<script src="audio.js?v=2.2.3"></script>
+<script src="game.js?v=2.2.3"></script>
+<script src="render.js?v=2.2.3"></script>
+<script src="ui.js?v=2.2.3"></script>
+<script>
+/* Auto-update: network-first service worker (flat sw.js). */
+(function(){
+  if(!("serviceWorker" in navigator)) return;
+  var reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){
+    if(reloaded) return; reloaded=true; location.reload();
+  });
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+      reg.update().catch(function(){});
+      document.addEventListener("visibilitychange",function(){
+        if(!document.hidden) reg.update().catch(function(){});
+      });
+    }).catch(function(){});
+  });
+})();
+</script>
+</body>
+</html>
