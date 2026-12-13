@@ -201,15 +201,25 @@ body.dead canvas#game{filter:grayscale(.92) brightness(.42) contrast(1.05)}
 /* ---- journal intro (new game backstory) ---- */
 #journal{z-index:30;background:radial-gradient(ellipse at 88% 16%,rgba(255,196,96,.20),rgba(3,5,12,.94) 46%),
  radial-gradient(ellipse at 50% 40%,rgba(30,40,70,.55),rgba(3,5,12,.96) 78%)}
-#btnJournalSkip{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:3;
+#btnJournalSkip{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:6;
  min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid rgba(255,233,184,.55);
  background:rgba(10,14,28,.78);color:#ffe9b8;font-weight:700;font-size:14px;cursor:pointer}
 #btnJournalSkip:active{transform:scale(.95)}
+/* v2.2.5: Begin lives in the top-left corner on the intro's last page,
+   never over the story. */
+#btnJournalBegin{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:14px;z-index:6;
+ min-height:48px;padding:10px 18px;border-radius:99px;border:2px solid rgba(255,214,120,.85);
+ background:rgba(44,42,62,.94);color:#ffe9b8;font-weight:800;font-size:15px;cursor:pointer;
+ box-shadow:0 8px 22px rgba(0,0,0,.5)}
+#btnJournalBegin:active{transform:scale(.95)}
+#btnJournalBegin[hidden]{display:none}
 .journallink{display:block;margin:2px auto 0;min-height:44px;padding:6px 14px;background:none;border:0;
  color:#ffe9b8;font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.journalpage{position:relative;width:min(520px,94vw);height:min(640px,92dvh);overflow-y:auto;
+.journalwrap{position:relative;width:min(520px,92vw);height:min(700px,92dvh)}
+.journalpage{position:relative;width:100%;height:100%;overflow-y:auto;
  transform:rotate(-.6deg);border-radius:4px 16px 6px 12px;color:#2c2a3e;
- padding:30px 30px 20px 64px;display:flex;flex-direction:column;
+ /* side padding keeps every word clear of the mid-height arrows */
+ padding:46px 62px 20px 64px;display:flex;flex-direction:column;
  font-family:"Caveat","Segoe Print","Bradley Hand",cursive;
  background:
   linear-gradient(90deg,transparent 46px,rgba(190,90,90,.45) 46px,rgba(190,90,90,.45) 48px,transparent 48px),
@@ -222,35 +232,44 @@ body.dead canvas#game{filter:grayscale(.92) brightness(.42) contrast(1.05)}
  background-size:20px 62px;background-repeat:repeat-y;opacity:.85}
 .journalpage::after{content:"";position:absolute;right:-26px;top:44px;width:118px;height:118px;
  border:10px solid rgba(122,82,40,.16);border-radius:50%;filter:blur(1.5px);pointer-events:none}
+.journalcount{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;
+ font-family:system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;
+ color:rgba(90,74,122,.85);pointer-events:none}
 .journaldate{font-size:clamp(27px,7vw,34px);font-weight:700;line-height:1.15;color:#3a2f4a;
- border-bottom:2px dashed rgba(90,70,110,.5);padding-bottom:4px;margin-right:64px}
+ border-bottom:2px dashed rgba(90,70,110,.5);padding-bottom:4px}
 .journaltext{white-space:pre-line;font-size:clamp(24px,6.2vw,30px);line-height:34px;
- font-weight:500;margin-top:16px;min-height:340px}
+ font-weight:500;margin-top:14px;margin-bottom:18px;overflow-wrap:break-word}
 .journaltext::after{content:"✎";opacity:.45;font-size:.8em}
-.journaldoodle{position:absolute;right:16px;bottom:82px;width:112px;transform:rotate(3deg);
+/* doodle sits in the flow below the story, so it can never cover a word */
+.journaldoodle{position:relative;align-self:flex-end;margin-top:auto;flex:0 0 auto;
+ width:88px;transform:rotate(3deg);
  background:#f4ecd8;padding:6px 6px 2px;box-shadow:0 6px 16px rgba(60,40,10,.4);pointer-events:none}
 .journaldoodle::before{content:"";position:absolute;left:50%;top:-11px;width:54px;height:20px;
  transform:translateX(-50%) rotate(-4deg);background:rgba(240,220,160,.75);
  border-left:1px dashed rgba(120,100,60,.5);border-right:1px dashed rgba(120,100,60,.5)}
 .journaldoodle svg{width:100%;height:auto;display:block}
-.journalfoot{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:14px}
-.journaltext{overflow-wrap:break-word}
-#btnJournalNext{flex:1 1 150px}
-#journalDots{font-size:15px;letter-spacing:5px;color:#5a4a7a;font-family:system-ui,sans-serif}
-.journalhint{flex:1;font-size:19px;opacity:.6;line-height:1.1}
-#btnJournalNext{min-height:50px;padding:10px 20px;border-radius:12px;border:2px solid #3a2f4a;
- background:#2c2a3e;color:#f2ead8;font-family:inherit;font-size:24px;font-weight:700;cursor:pointer;
- transform:rotate(-.5deg);box-shadow:0 4px 0 rgba(60,40,10,.45)}
-#btnJournalNext:active{transform:scale(.96)}
-#btnJournalPrev{min-width:48px;min-height:50px;border-radius:12px;border:2px solid #3a2f4a;
- background:rgba(244,236,216,.65);color:#2c2a3e;font-size:30px;font-weight:700;cursor:pointer;line-height:1}
-#btnJournalPrev:disabled{opacity:.28}
-#btnJournalPrev:active{transform:scale(.94)}
+/* v2.2.5: big ‹ › arrows on the left/right sides of the page at
+   mid-height — no bottom controls covering the story. */
+.journalnav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;
+ width:64px;height:92px;min-height:92px;padding:0 0 5px;border-radius:99px;
+ border:2px solid rgba(255,233,184,.7);background:rgba(14,18,36,.84);color:#ffe9b8;
+ font-size:58px;font-weight:700;line-height:1;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 8px 22px rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent;
+ touch-action:manipulation}
+#btnJournalPrev{left:-18px}
+#btnJournalNext{right:-18px}
+.journalnav:active{transform:translateY(-50%) scale(.93);background:rgba(44,42,62,.96)}
+.journalnav[hidden]{display:none}
 @media (max-width:560px){
- .journalpage{padding:24px 18px 16px 54px}
- .journaltext{min-height:320px}
- .journaldoodle{width:92px;bottom:78px}
- .journalhint{display:none}
+ .journalwrap{width:min(520px,90vw)}
+ .journalpage{padding:44px 54px 16px 56px}
+ .journaldate{font-size:clamp(26px,7vw,32px)}
+ .journaltext{font-size:clamp(23px,6vw,27px);line-height:32px}
+ .journaldoodle{width:76px}
+ .journalnav{width:60px;height:86px;min-height:86px;font-size:54px}
+ #btnJournalPrev{left:-16px}
+ #btnJournalNext{right:-16px}
 }
 @media (prefers-reduced-motion:reduce){
  .flick,.beamglow,.rainlines line,.youdied,.deathmeta,#panel.death{animation:none!important}

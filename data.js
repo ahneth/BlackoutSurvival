@@ -2,7 +2,7 @@
 "use strict";
 /* Blackout Survival — static data: items, 21-floor tower + B2/B1 parking, neighbours, cars. */
 window.BS = window.BS || {};
-BS.VERSION = "2.2.3";
+BS.VERSION = "2.2.5";
 BS.DOG_NAME = "Biscuit";
 /* v1.5.0 wide tower: balcony 190 + flat interior 900 + corridor 500 +
    flat interior 900 + balcony 190. Flats are ~1.67x wider than v1.4. */

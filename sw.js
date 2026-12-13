@@ -1,5 +1,5 @@
 /* Blackout Survival service worker — auto-update, network-first. */
-var VERSION = "2.2.3";
+var VERSION = "2.2.5";
 var CACHE = "blackout-survival-" + VERSION;
 var CORE = ["./", "index.html", "style.css", "data.js", "audio.js", "game.js",
   "render.js", "ui.js", "manifest.webmanifest", "favicon.svg", "favicon-32.png",

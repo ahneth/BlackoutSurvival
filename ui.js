@@ -621,16 +621,16 @@ BS.ui = (function(){
     journalIdx=Math.max(0,Math.min(journalPages.length-1,i));
     var page=journalPages[journalIdx];
     el.journalDate.textContent=page.date;
-    el.journalDots.textContent=(journalMode==="intro")
-      ? journalPages.map(function(_,k){ return k===journalIdx?"●":"○"; }).join("")
-      : (journalIdx+1)+" / "+journalPages.length;
-    if(el.btnJournalPrev) el.btnJournalPrev.disabled=(journalIdx===0);
+    el.journalDots.textContent=(journalIdx+1)+" / "+journalPages.length;
     var lastPage=(journalIdx>=journalPages.length-1);
-    /* v1.4.0: no bottom close button — it sat exactly where the USE
-       button is, so opening the journal instantly closed it. The
-       top Close ✕ is the one way out of a read journal. */
-    el.btnJournalNext.style.display=(lastPage&&journalMode!=="intro")?"none":"";
-    el.btnJournalNext.textContent=!lastPage?"Next page ›":"🔦 Begin — Day 1";
+    /* v2.2.5: no bottom controls at all — they covered the story.
+       Big ‹ › arrows sit mid-height on the page sides; the first
+       page hides ‹, the last page hides ›. The intro's last page
+       shows Begin in the top-left corner; a read journal keeps
+       the top Close ✕ as its way out. */
+    if(el.btnJournalPrev) el.btnJournalPrev.hidden=(journalIdx===0);
+    if(el.btnJournalNext) el.btnJournalNext.hidden=lastPage;
+    if(el.btnJournalBegin) el.btnJournalBegin.hidden=!(lastPage&&journalMode==="intro");
     if(journalTimer){ clearInterval(journalTimer); journalTimer=null; }
     var reduced=false;
     try{ reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
@@ -719,7 +719,7 @@ BS.ui = (function(){
   function startGame(continueSave){
     document.body.classList.remove("dead");
     BS.audio.unlock();
-    if(continueSave&&BS.load()){ toast("🧎 v2.2.3: searching pose fixed — proper kneel in front of the cabinet, no more twisted body. Progress kept. Day "+BS.G.day+".",6800); if(false) toast(BS.migratedLayout
+    if(continueSave&&BS.load()){ toast("📓 v2.2.5: journal buttons moved to the sides — big ‹ › arrows, story fully visible. Progress kept. Day "+BS.G.day+".",6800); if(false) toast(BS.migratedLayout
       ? "🏢 v1.5.0: flats are bigger, every flat has a balcony + rain bucket — progress, loot and water kept. Day "+BS.G.day+"."
       : BS.migratedHome
       ? "🏠 Your flat is on 10F now (Priya 8F · Maya 12F · Ben 16F) — day, items, storage and journal kept. Day "+BS.G.day+"."
@@ -779,6 +779,7 @@ BS.ui = (function(){
     el.btnNew.addEventListener("click",function(){ openJournal(false); });
     if(el.btnJournal) el.btnJournal.addEventListener("click",function(){ openJournal(true); });
     if(el.btnJournalSkip) el.btnJournalSkip.addEventListener("click",function(e){ e.stopPropagation(); finishJournal(); });
+    if(el.btnJournalBegin) el.btnJournalBegin.addEventListener("click",function(e){ e.stopPropagation(); finishJournal(); });
     if(el.btnJournalNext) el.btnJournalNext.addEventListener("click",function(e){ e.stopPropagation(); journalNext(); });
     if(el.btnJournalPrev) el.btnJournalPrev.addEventListener("click",function(e){ e.stopPropagation(); journalPrev(); });
     if(el.journalPage){
@@ -835,6 +836,7 @@ BS.ui = (function(){
       if(BS.G&&BS.G.sleep){ BS.wakeSleep("tap"); e.preventDefault(); return; }
       if(el.journal&&!el.journal.hidden){
         if(k==="enter"||k===" "||k==="arrowright"){ journalNext(); e.preventDefault(); }
+        else if(k==="arrowleft"){ journalPrev(); e.preventDefault(); }
         else if(k==="escape") finishJournal();
         return;
       }
@@ -886,7 +888,7 @@ BS.ui = (function(){
     ["toast","fade","fillHp","fillFood","fillWater","fillEnergy","fillDog","fillDogHp","sickBar","fillSick","sickPct","injuryBar","fillInjury","injuryPct","injuryIcon","dangerHint","sleepHint","stage","clockbox","useLabel",
      "btnUse","searchwrap","searchfill","objective","joy","stick","menu","panel","panelCard",
      "btnNew","btnContinue","btnResume","btnMute","stairBtns","btnStairUp","btnStairDown",
-     "btnLight","btnSneak","floorStrip","floorFlash","journal","journalPage","journalDate","journalText","journalDots","btnJournal","btnJournalSkip","btnJournalNext","btnJournalPrev"].forEach(function(id){ el[id]=$(id); });
+     "btnLight","btnSneak","floorStrip","floorFlash","journal","journalPage","journalDate","journalText","journalDots","btnJournal","btnJournalSkip","btnJournalBegin","btnJournalNext","btnJournalPrev"].forEach(function(id){ el[id]=$(id); });
     el.canvas=$("game");
     if(el.floorStrip){ for(var fi=0;fi<BS.FLOORS;fi++){ var sp=document.createElement("span");
       sp.title=BS.FLOOR_NAME[fi]; el.floorStrip.appendChild(sp); } }

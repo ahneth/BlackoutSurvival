@@ -16,6 +16,32 @@ BS.daylightAmt=function(){
   if(h<7.5) return (h-5.5)/2;
   return 1-(h-17.5)/2;
 };
+/* v2.2.4 window sunlight geometry. Sun rays are PARALLEL and the
+   WHOLE window opening projects: every corner casts its own ray, so
+   a shaft is the window rectangle extruded along the sun direction
+   until it lands on the floor — glass plus a sheared floor patch
+   (a pentagon). The old shaft extruded only the window's top edge,
+   which cut a diagonal wedge across the glass and left the
+   bottom-left pane dark. Slope = dx travelled per dy fallen:
+   morning rays slant right and long, noon is steep and short,
+   evening slants left. L flats catch the morning sun, R flats the
+   evening sun; the far side gets only dim ambient. */
+BS.sunSlopeAt=function(h){ return BS.clamp((12.5-h)*0.24,-1.15,1.15); };
+BS.sideSunAt=function(x,h,day){
+  if(day<0.05) return 1; /* moonlight reaches both sides */
+  var away=x<BS.W/2?Math.max(0,h-12.5):Math.max(0,12.5-h);
+  return BS.clamp(1.05-away*0.30,0.15,1);
+};
+BS.sunShaft=function(x,y,w,hh,slope,floorY){
+  function proj(cx,cy){ return [cx+slope*(floorY-cy),floorY]; }
+  var TL=[x,y],TR=[x+w,y],BR=[x+w,y+hh],BL=[x,y+hh];
+  var rays=[TL,TR,BR,BL].map(function(c){ return [c,proj(c[0],c[1])]; });
+  var poly=slope>=0?[TL,TR,rays[1][1],rays[3][1],BL]
+                   :[TR,TL,rays[0][1],rays[2][1],BR];
+  var xs=rays.map(function(r){ return r[1][0]; });
+  return {poly:poly,rays:rays,rect:[x,y,w,hh],slope:slope,floorY:floorY,
+          patch:[Math.min.apply(null,xs),Math.max.apply(null,xs)]};
+};
 
 /* Filled cartoon people, matching Biscuit's style: thick dark outline,
    flat colours, simple shading. Distinct per kind; walk/idle/sneak/hit. */
@@ -1906,46 +1932,78 @@ BS.render=function(cv,t){
   });
   octx.clip();
   octx.globalCompositeOperation="destination-out";
-  /* window light shafts: angled sun by day, faint moon by night */
-  var shaftOff=lerp(72,BS.clamp((12.5-h)*27,-175,175),day);
-  var shaftStr=lerp(0.20,G.weather==="sunny"?0.90:G.weather==="cloudy"?0.48:0.30,day);
+  /* window light shafts (v2.2.4): the WHOLE window extruded along
+     parallel sun rays — all four corners, bottom-left included.
+     Sunny = strong warm shaft, cloudy = soft diffuse, rain = dim
+     grey-blue with no hard shaft, night = faint cool moonlight. */
+  var shaftSlope=lerp(0.62,BS.sunSlopeAt(h),day);
+  var shaftBase=day<0.05?0.16
+    :G.weather==="sunny"?0.88:G.weather==="cloudy"?0.30:0.10;
+  if(day>=0.05) shaftBase*=0.30+0.70*day; /* dawn/dusk fade */
+  var shaftTint=day<0.05?"140,180,255"
+    :G.weather==="sunny"?"255,216,140"
+    :G.weather==="cloudy"?"205,220,240":"160,185,215";
   var shafts=[];
-  visibleRects.forEach(function(r){
-    if(r.floor===BS.ROOF||r.floor<2) return; /* parking: no windows, flashlight only */
-    var gy2=BS.groundY(r.floor), ceil2=gy2-BS.FLOOR_H+18;
-    var wins=[470,760,1846,2136];
-    wins.forEach(function(wx3){
-      if(wx3+74<r.x||wx3>r.x+r.w) return;
-      var wy=ceil2+26, wh=66;
-      var str=shaftStr;
-      var poly=[[wx3,wy],[wx3+74,wy],[wx3+74+shaftOff,gy2],[wx3+shaftOff,gy2]];
-      shafts.push(poly);
-      octx.fillStyle="rgba(0,0,0,"+str+")";
+  function cutShaft(sh,str,r){
+    if(str<=0.01) return;
+    sh.str=str; sh.tint=shaftTint; shafts.push(sh);
+    octx.save();
+    octx.beginPath(); /* stops at this room's walls/floor/ceiling */
+    octx.rect((r.x-camX)*scale,(r.y-camY)*scale,r.w*scale,r.h*scale);
+    octx.clip();
+    function trace(){
       octx.beginPath();
-      poly.forEach(function(pt,i){
+      sh.poly.forEach(function(pt,i){
         var sx3=(pt[0]-camX)*scale, sy3=(pt[1]-camY)*scale;
         if(i===0) octx.moveTo(sx3,sy3); else octx.lineTo(sx3,sy3);
       });
-      octx.closePath(); octx.fill();
-      /* bright pool where the shaft lands */
-      var pool=octx.createRadialGradient((wx3+37+shaftOff-camX)*scale,(gy2-4-camY)*scale,4,
-                                         (wx3+37+shaftOff-camX)*scale,(gy2-4-camY)*scale,95*scale);
-      pool.addColorStop(0,"rgba(0,0,0,"+(str*0.85)+")"); pool.addColorStop(1,"rgba(0,0,0,0)");
-      octx.fillStyle=pool;
-      octx.beginPath(); octx.ellipse((wx3+37+shaftOff-camX)*scale,(gy2-4-camY)*scale,95*scale,26*scale,0,0,Math.PI*2); octx.fill();
+      octx.closePath();
+    }
+    octx.fillStyle="rgba(0,0,0,"+str+")";
+    trace(); octx.fill();
+    /* feathered edge so the shaft melts into the room, wider and
+       softer when the sky is cloudy or raining */
+    octx.strokeStyle="rgba(0,0,0,"+(str*0.38)+")";
+    octx.lineWidth=(G.weather==="sunny"&&day>=0.05?7:16)*scale;
+    octx.lineJoin="round";
+    trace(); octx.stroke();
+    /* bright pool where the projected window lands on the floor */
+    var pcx=(sh.patch[0]+sh.patch[1])/2, prx=(sh.patch[1]-sh.patch[0])/2+30;
+    var pool=octx.createRadialGradient((pcx-camX)*scale,(sh.floorY-4-camY)*scale,4,
+                                       (pcx-camX)*scale,(sh.floorY-4-camY)*scale,prx*scale);
+    pool.addColorStop(0,"rgba(0,0,0,"+(str*0.55)+")"); pool.addColorStop(1,"rgba(0,0,0,0)");
+    octx.fillStyle=pool;
+    octx.beginPath();
+    octx.ellipse((pcx-camX)*scale,(sh.floorY-4-camY)*scale,prx*scale,22*scale,0,0,Math.PI*2);
+    octx.fill();
+    octx.restore();
+  }
+  visibleRects.forEach(function(r){
+    if(r.floor===BS.ROOF||r.floor<2) return; /* parking: no windows, flashlight only */
+    var gy2=BS.groundY(r.floor), ceil2=gy2-BS.FLOOR_H+18;
+    var wins=r.floor===BS.LOBBY?[430,700,1906,2176]:[470,760,1846,2136];
+    wins.forEach(function(wx3){
+      if(wx3+74<r.x||wx3>r.x+r.w) return;
+      var wy=ceil2+26, wh=66;
+      var sh=BS.sunShaft(wx3,wy,74,wh,shaftSlope,gy2);
+      /* window frame/mullions cast their own shadow lines along the
+         same parallel rays, across the floor patch */
+      sh.mullions=[
+        [wx3+37,wy,wx3+37+shaftSlope*(gy2-wy),gy2],
+        [wx3,wy+wh/2,wx3+shaftSlope*(gy2-wy-wh/2),gy2],
+        [wx3+74,wy+wh/2,wx3+74+shaftSlope*(gy2-wy-wh/2),gy2]
+      ];
+      cutShaft(sh,shaftBase*BS.sideSunAt(wx3+37,h,day),r);
     });
     if((r.group==="L"||r.group==="R")&&r.floor>=3){
+      /* balcony sliding glass door: same extrusion, with the extra
+         inward push of light coming in from the balcony side */
       var layS=BS.flatLayout(r.group), dirS2=r.group==="L"?1:-1;
-      var poly2=[[layS.sliding,ceil2+8],[layS.sliding,gy2],
-                 [layS.sliding+dirS2*170,gy2],[layS.sliding+dirS2*54,ceil2+8]];
-      shafts.push(poly2);
-      octx.fillStyle="rgba(0,0,0,"+(shaftStr*0.8)+")";
-      octx.beginPath();
-      poly2.forEach(function(pt,i){
-        var sx4=(pt[0]-camX)*scale, sy4=(pt[1]-camY)*scale;
-        if(i===0) octx.moveTo(sx4,sy4); else octx.lineTo(sx4,sy4);
-      });
-      octx.closePath(); octx.fill();
+      var dsh=BS.sunShaft(layS.sliding-26,gy2-112,52,112,
+                          shaftSlope+dirS2*0.55,gy2);
+      dsh.mullions=[[layS.sliding,gy2-112,
+                     layS.sliding+(shaftSlope+dirS2*0.55)*112,gy2]];
+      cutShaft(dsh,shaftBase*BS.sideSunAt(layS.sliding,h,day)*0.85,r);
     }
   });
   function cutCircle(wx3,wy,radius,strength){
@@ -2091,12 +2149,45 @@ BS.render=function(cv,t){
 
   /* warm/cool tints + faint outlines so you & dog never vanish */
   ctx.save(); ctx.scale(scale,scale); ctx.translate(-camX,-camY);
-  ctx.fillStyle=day>0.4?"rgba(255,216,140,0.10)":"rgba(140,180,255,0.07)";
-  shafts.forEach(function(poly){
+  /* warm sun / cool moon tint inside each shaft, clipped to the
+     rooms you can actually see — never leaking through a wall */
+  ctx.save();
+  ctx.beginPath();
+  visibleRects.forEach(function(r){ ctx.rect(r.x,r.y,r.w,r.h); });
+  ctx.clip();
+  shafts.forEach(function(sh){
+    var k=sh.str/0.88;
+    ctx.fillStyle="rgba("+sh.tint+","+(0.15*k)+")";
     ctx.beginPath();
-    poly.forEach(function(pt,i){ if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]); });
+    sh.poly.forEach(function(pt,i){ if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]); });
     ctx.closePath(); ctx.fill();
+    /* frame/mullion shadow lines lying in the light patch */
+    if(sh.mullions&&k>0.25){
+      ctx.save();
+      ctx.beginPath();
+      sh.poly.forEach(function(pt,i){ if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]); });
+      ctx.closePath(); ctx.clip();
+      ctx.strokeStyle="rgba(40,34,28,"+(0.16*k)+")";
+      ctx.lineWidth=3; ctx.lineCap="round";
+      ctx.beginPath();
+      sh.mullions.forEach(function(m){ ctx.moveTo(m[0],m[1]); ctx.lineTo(m[2],m[3]); });
+      ctx.stroke();
+      ctx.restore();
+    }
+    /* dust motes drifting in a sunny shaft */
+    if(G.weather==="sunny"&&day>0.5&&k>0.4){
+      for(var dmi=0;dmi<14;dmi++){
+        var du=((dmi*0.61803)%1), dv=((dmi*0.75488+t*0.008*(1+dmi%3))%1);
+        var mx=sh.rect[0]+du*sh.rect[2]+sh.slope*dv*(sh.floorY-sh.rect[1])
+               +Math.sin(t*0.9+dmi*2.1)*3;
+        var my=sh.rect[1]+dv*(sh.floorY-sh.rect[1]);
+        if(my>sh.floorY-4) continue;
+        ctx.fillStyle="rgba(255,246,214,"+(0.30*k*(1-dv*0.6))+")";
+        ctx.beginPath(); ctx.arc(mx,my,1.2+(dmi%3)*0.5,0,Math.PI*2); ctx.fill();
+      }
+    }
   });
+  ctx.restore();
   if(bp.on){
     ctx.save(); ctx2=ctx; clipBeam(false);
     var tg=ctx.createLinearGradient(bp.ox,bp.oy,
